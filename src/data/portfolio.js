@@ -4,7 +4,7 @@ export const profile = {
   heroDescription:
     "I build AI systems end to end: CUDA kernels, language models trained from scratch, autonomous agents, and the measurement harnesses that prove whether any of it actually works.",
   about: [
-    "I am an MS in Artificial Intelligence student at Northeastern University working across the full depth of the stack: GPU kernels and training runs at one end, agentic products and real interfaces at the other.",
+    "I am an MS in Artificial Intelligence student at Northeastern University working across the full depth of the stack: GPU kernels and training runs at one end, robot policies, agentic products, and real interfaces at the other.",
     "The thread through all of it is measurement. I care less about the demo than about whether the number survives scrutiny, so most of my work ships with the baseline pinned honestly, the negative results kept in, and the parts that were never verified written down.",
   ],
   focusAreas: [
@@ -33,15 +33,43 @@ export const projects = [
   },
   {
     title: "Drone Ranger",
-    desc: "Headless, reproducible bring-up of Isaac Sim 5.1 + Pegasus + PX4 SITL on ROS 2 Jazzy, with a supervised autonomy stack that patrols, confirms a target from camera evidence, holds a standoff, deters, and resumes.",
+    desc: "The simulation, flight-control, navigation, and perception backbone of an autonomous drone that finds deer and moves them on: PX4 offboard flight, an A* planner that maps obstacles from a depth camera, detection-to-GPS localization, and a static-camera checkpoint network, carried from Isaac Sim toward a real Holybro X500 with a Jetson and OAK-D.",
     highlights: [
-      "Validated the perception to world bridge rather than assuming it: a camera detection became a WGS84 fix 0.19 m from a surveyed target, and produced no message at all once the target was removed.",
-      "Full supervised mission in sim: target confirmed 2.0 s after first evidence, an 8 m standoff held at 7.31 m measured off the flown positions, geofence never violated, twice in one flight. The negative control flew a full lap with a live detector and never engaged.",
-      "Characterised the failure mode instead of hiding it: a level forward camera is blind below 2.309 × altitude, so a surveyed ground camera takes over the fix at realistic altitude, giving 1972 fixes at ~12.7/s against ~2/s and holding the standoff outright at 8.04 m.",
+      "A* planner flying around obstacles mapped live from emulated OAK-D depth, on real PX4 SITL in Isaac: all four static courses arrive, the tree course 4 of 4 with 1.63 to 2.08 m minimum clearance. The first flights with moving pillars arrived 3 of 3, reported as arrivals, not yet as proven avoidance.",
+      "Static-camera localization from the ground plane rather than apparent size: 0.08 to 0.22 m on a deer mesh at 15 to 25 m, 13 to 61× better than size-based ranging, with a 2.42 mrad median ray error measured against the drone's true flight path.",
+      "Full supervised patrol, confirm, approach, and deter cycle completed in sim twice on each camera, holding an 8 m standoff at 7.997 m in the latest control run, while a patrol-only negative control saw zero fixes. The target does not react, so this validates the decision logic, not deterrence.",
+      "Detector chosen at the pixel sizes the system will actually see: MegaDetector V6 beats COCO YOLOv8n at every rescaled deer height (0.61 against 0.29 recall at 30 to 40 m), and its ONNX export matches the PyTorch weights on 40 of 40 detections. Real-drone readiness tooling is built; no planner flight on hardware yet.",
     ],
-    tags: ["Isaac Sim", "ROS 2 Jazzy", "PX4 SITL", "Pegasus", "Python"],
+    tags: ["Isaac Sim", "PX4 SITL", "ROS 2", "A*", "MegaDetector", "OAK-D"],
     links: [],
     note: "Private repository",
+  },
+  {
+    title: "Phi",
+    desc: "Vision-based pick-and-place for the SO-101 robot arm, built toward sim-to-real: a MuJoCo environment, a scripted privileged teacher generating demonstrations as cluster array jobs, chunked behaviour cloning with DAgger, and a LeRobot runner for the physical arm.",
+    highlights: [
+      "Isolated the real bottleneck: on the same 20k demonstrations, the small CNN encoder stayed flat (49 to 54 nominal, 3 under fully held-out visuals) while a ResNet-18 with spatial softmax reached 53 to 75 nominal and 27 to 32, across two seeds of 100 episodes on held-out objects.",
+      "Stress-tested the chosen checkpoint: 73 across the whole workspace against the scripted teacher's 95, 69 to 77 under lighting, colour, and texture shifts (46 on held-out textures), 75 with a 5-step action delay, and 81 under a system-identified STS3215 servo model. Its sibling seed scores 53, so the recipe's mean of 64 is reported beside the best.",
+      "Modelling the real servo reversed a decision: end-effector actions led in sim but fell behind once the identified servo stiffness was modelled (about 9.3 N·m/rad against 998 in the stock model), because grasps miss under soft tracking. They were rejected, as were extra DAgger rounds that cost 18 points under the same servo model.",
+      "Ships to the arm behind a shadow mode and safety layer, with policy inference within 48 ms per 4-step chunk on a laptop CPU against a 138 ms budget. Validated in simulation; a real-arm run is not yet shown.",
+    ],
+    tags: ["MuJoCo", "PyTorch", "Behaviour cloning", "DAgger", "LeRobot", "SLURM"],
+    links: [],
+    note: "Private repository",
+  },
+  {
+    title: "Settle",
+    desc: "Autonomous accounts-receivable agent that chases overdue invoices, works out why they are late, applies incoming cash, and books it to the ledger across billing, CRM, email, and the bank feed, remembering how each customer pays so it needs a human less every month.",
+    highlights: [
+      "Guardrails enforced in code, not prompts: a policy engine runs after the agent decides and assigns every action a tier from autonomous to blocked, and a test swaps in a fully compromised agent to prove fraud, prompt injection, and bank-detail changes still never execute.",
+      "Memory measured by ablation on a simulated 12-customer company over 3 months, scored against hidden ground truth: human touches fall from 15 to 5, escalation precision rises from 33% to 80%, and cash forecast error falls from 62% to 32%, with zero unsafe actions in either arm. Fused retrieval with reranking lifts recall@5 from 0.688 to 0.875.",
+      "Every run is verifiable: hash-chained audit events, the exact model input stored with each decision, a verifier that re-derives the run through nine independent checks, and recorded-call replay that reproduces the same audit-chain head offline.",
+    ],
+    tags: ["Python", "Claude API", "FastAPI", "SQLite", "React", "Docker"],
+    links: [
+      { label: "GitHub", url: "https://github.com/shivnarainms22/Settle" },
+    ],
+    note: "Cal Hacks 13.0",
   },
   {
     title: "Workbench",
@@ -59,16 +87,34 @@ export const projects = [
     note: "CalHacks · Most Technical Hack · team of 4",
   },
   {
-    title: "Research Agent",
-    desc: "Autonomous research system that discovers papers, analyzes them with AI, proposes experiments, runs approved evaluations in Docker or Modal, and writes weekly reports, closing the loop from literature review to empirical result.",
+    title: "Continuity",
+    desc: "Agentic incident investigation for streaming video: it detects a quality-of-experience regression in playback telemetry, isolates the affected audience slice, works out which change caused it, and quantifies the churn and revenue at risk, in a brief where every number links to the SQL that produced it.",
     highlights: [
-      "Connected ingestion, synthesis, experiment execution, retrieval, and reporting into one continuous loop.",
-      "Guarded experiment execution with sandboxed containers, statistical analysis of results, and human approval gates before anything runs.",
+      "Gemini decides what to investigate; ClickHouse computes every number, reached at runtime through the official MCP server. Measured deployed on Cloud Run against 63.8M events in ClickHouse Cloud, where queries account for 0.2 s of a 40 to 100 s investigation.",
+      "Benchmarked against a strong deterministic walker rather than a strawman: the agent localises the blast radius exactly on 3 of 3 incidents against the walker's 2 of 3 and ties on attribution, while the walker wins clearly on speed at 9 to 11 s. Both halves are reported.",
+      "On the one incident neither arm attributed, the agent marked the investigation unresolved and its impact figure low confidence, while the walker returned a wrong slice that understated revenue at risk by 87% with no uncertainty attached.",
     ],
-    tags: ["Python", "Claude API", "ChromaDB", "Docker", "Modal", "Streamlit"],
+    tags: ["Python", "Gemini", "ClickHouse", "MCP", "FastAPI", "Cloud Run"],
     links: [
-      { label: "GitHub", url: "https://github.com/shivnarainms22/Research-Agent" },
+      { label: "Demo", url: "https://youtu.be/xFN79wbc28M" },
+      { label: "GitHub", url: "https://github.com/shivnarainms22/Continuity" },
     ],
+    note: "Agentic Cinema hackathon · ClickHouse track",
+  },
+  {
+    title: "RoboBlast Eval",
+    desc: "A coding-agent evaluation task with a deterministic grader: one real feature, the grenade detonation, is cut from a Godot 4.6 game, an AI agent rebuilds it from a behavioural spec alone, and a reproducible verifier scores the result out of 100.",
+    highlights: [
+      "Sealed the task so the answer was unreachable: each Claude Code rollout ran in a depth-1 sandbox with no remotes, no verifier, and shell and web access disabled, and each run's diff is kept verbatim as one commit on the ablated branch.",
+      "The grader caught two defects that look fine in live play: two of three runs crash when damage reaches destroyed-crate debris, and all three explosions swell over 12 to 16 frames where the original peaks in 1. Runs scored 55, 55, and 90.",
+      "Grades the error, not the accident: a crashing run forfeits the damage score even though its measured damage was perfect, and both numbers are recorded so nothing is hidden.",
+    ],
+    tags: ["Godot 4.6", "GDScript", "Claude Code", "Agent evals"],
+    links: [
+      { label: "Writeup", url: "https://shivnarainms22.github.io/Roboblast-Eval/writeup.html" },
+      { label: "GitHub", url: "https://github.com/shivnarainms22/Roboblast-Eval" },
+    ],
+    note: "Built on GDQuest's open-source RoboBlast demo",
   },
   {
     title: "CUDA Vector Search Engine",
@@ -83,52 +129,35 @@ export const projects = [
     ],
   },
   {
-    title: "StockX",
-    desc: "Desktop AI stock-analysis agent for Windows: portfolio tracking, sector screening, commodity and macro monitoring, and geopolitical scenario analysis behind a multi-provider ReAct reasoning loop.",
+    title: "Research Agent",
+    desc: "Autonomous research system that discovers papers, analyzes them with AI, proposes experiments, runs approved evaluations in Docker or Modal, and writes weekly reports, closing the loop from literature review to empirical result.",
     highlights: [
-      "Built the quant layer properly: lookahead-safe vectorized backtesting with a full tearsheet, Markowitz mean-variance optimization, VaR, drawdown and factor stress tests, and a probit recession model fit on live FRED data.",
-      "Shaped as a product rather than a notebook: 16-commodity macro dashboard, alerting with per-ticker cooldowns and confidence thresholds, and an LLM fallover chain so a dead provider doesn't kill the app.",
+      "Connected ingestion, synthesis, experiment execution, retrieval, and reporting into one continuous loop.",
+      "Guarded experiment execution with sandboxed containers, statistical analysis of results, and human approval gates before anything runs.",
     ],
-    tags: ["Python", "PyQt", "ChromaDB", "yfinance", "FRED / EIA", "LLMs"],
+    tags: ["Python", "Claude API", "ChromaDB", "Docker", "Modal", "Streamlit"],
     links: [
-      { label: "GitHub", url: "https://github.com/shivnarainms22/StockX" },
+      { label: "GitHub", url: "https://github.com/shivnarainms22/Research-Agent" },
     ],
   },
   {
-    title: "ResumeForge",
-    desc: "AI resume tailoring product: maintain a master profile, paste a job description, and get a one-page ATS-optimized PDF with bullets rewritten to match the target role.",
+    title: "More Work",
+    desc: "Smaller products and earlier projects across agents, finance, developer tooling, and reinforcement learning.",
     highlights: [
-      "Full-stack workflow across React 19, FastAPI, async SQLAlchemy, PostgreSQL, and LaTeX PDF generation with automatic page-fit trimming.",
-      "Profile bootstrapping from an existing resume, a GitHub account, or a crawled portfolio site, then domain-aware bullet ranking and rewriting that adds JD keywords without fabricating claims.",
-    ],
-    tags: ["React", "TypeScript", "FastAPI", "PostgreSQL", "LaTeX", "Docker"],
-    links: [
-      { label: "GitHub", url: "https://github.com/shivnarainms22/Resume-Forge" },
-    ],
-  },
-  {
-    title: "TwinMind Pro",
-    desc: "Real-time AI meeting copilot that captures both sides of a browser-based call, transcribes each stream independently, and surfaces context-aware suggestions during the conversation.",
-    highlights: [
-      "Dual-stream capture over microphone plus tab audio, labeling every transcript line You or Them so the model can answer their question instead of restating your point.",
-      "Groq transcription on a 30-second suggestion cadence, with click-to-expand answers streaming into an in-session chat panel.",
-    ],
-    tags: ["Next.js", "TypeScript", "Groq", "Web Audio", "Tailwind", "Vercel"],
-    links: [
-      { label: "Live", url: "https://twin-mind-s6wq.vercel.app/" },
-      { label: "GitHub", url: "https://github.com/shivnarainms22/TM-Pro" },
-    ],
-  },
-  {
-    title: "Earlier Work",
-    desc: "Selected earlier projects that shaped how I work now, across tooling, reinforcement learning, and retrieval.",
-    highlights: [
+      "SOP Claims Agent: an insurance support agent where a deterministic state machine owns the workflow and Claude only extracts and phrases, so the model can never choose what data to read or relax a gate.",
+      "StockX: desktop AI stock-analysis agent with lookahead-safe backtesting, Markowitz optimization, VaR and stress tests, and a probit recession model fit on live FRED data.",
+      "ResumeForge: full-stack resume tailoring across React 19, FastAPI, PostgreSQL, and LaTeX that rewrites bullets toward a job description without fabricating claims.",
+      "TwinMind Pro: real-time meeting copilot that transcribes both sides of a browser call as separate streams and surfaces suggestions during the conversation.",
       "Forge: property-based verification and safe auto-repair for LLM-generated Python, gated on introducing no new diagnostics.",
       "Tetris RL Agent: GPU-accelerated DQN with custom reward shaping and GA-optimized features.",
-      "Research Paper Q&A: end-to-end RAG over papers with semantic search and source citations.",
     ],
     tags: [],
-    links: [],
+    links: [
+      { label: "SOP Agent", url: "https://goaly-sop.onrender.com" },
+      { label: "StockX", url: "https://github.com/shivnarainms22/StockX" },
+      { label: "ResumeForge", url: "https://github.com/shivnarainms22/Resume-Forge" },
+      { label: "TwinMind", url: "https://twin-mind-s6wq.vercel.app/" },
+    ],
   },
 ];
 
@@ -140,7 +169,7 @@ export const research = [
       "A 275M-parameter language model built and trained from scratch with Multi-head Latent Attention (for KV-cache compression) and the Muon optimizer, benchmarked end-to-end against TinyLlama-1.1B.",
     highlights: [
       "Designed and ran a four-way ablation (MLA/MHA × Muon/AdamW) on Northeastern's A100 cluster, training on 8B tokens of FineWeb-Edu and evaluating on HellaSwag, ARC-Easy, LAMBADA, and Winogrande, with a pre-registered, falsifiable hypothesis and every result reported unedited.",
-      "Headline finding: training-data quality dominates architecture at this scale. Fixing a data bug alone was worth +3.97 average points, roughly 2.6× the full architecture-and-optimizer gain of +1.52, with the best arm (MLA + Muon) landing within ~4.5% of TinyLlama-1.1B on ARC-Easy at roughly a quarter of the parameters.",
+      "Headline finding: training-data quality dominates architecture at this scale. Fixing a data bug alone was worth +3.97 average points, roughly 2.6× the full architecture-and-optimizer gain of +1.52, with the best arm (MLA + Muon) landing within 4.5 points of TinyLlama-1.1B on ARC-Easy (51.2% against 55.7%) at roughly a quarter of the parameters.",
     ],
     tags: ["Python", "PyTorch", "MLA", "Muon", "lm-eval", "HuggingFace"],
     links: [
@@ -161,8 +190,25 @@ export const research = [
       "Written up with two failed hypotheses kept in, and the limits stated: best lift anywhere is 3.3×, so a passing AUROC gate can still mean a near-worthless detector on a rare-positive problem.",
     ],
     tags: ["Python", "PyTorch", "DeepMind Control", "Conformal prediction", "AUROC / lift"],
+    links: [
+      { label: "Findings", url: "https://github.com/shivnarainms22/WModel/blob/main/FINDINGS.md" },
+      { label: "Post", url: "https://github.com/shivnarainms22/WModel/blob/main/POST.md" },
+      { label: "GitHub", url: "https://github.com/shivnarainms22/WModel" },
+    ],
+  },
+  {
+    title: "decision-1",
+    kindLabel: "Team study · logically consistent decisions",
+    desc:
+      "A 69M model built so its answers can be combined with exact logic (AND, OR, NOT, if-then) without contradicting each other, as answers to separately asked questions can. Scored against Vega 0.8B and 4B on a final test of 74,218 rows from datasets locked out of training, with its one extra look disclosed.",
+    highlights: [
+      "Built the extended evaluation suites and the cluster jobs that scored Vega and the team's model the same way over HTTP: judge swaps, abstention, none-or-both options, combined-logic questions, consistency under option shuffles and rewording, BFCL tool calls, and a 43-task benchmark, with group-bootstrap intervals and every run checked against frozen data fingerprints.",
+      "Ran the larger-encoder experiment (Ettin 150M, 46,905 A100 steps) that tested whether capacity was the gap. It was not, which pointed the team to reading each option jointly with the text, the design the release model uses. Also wrote the Explorer job chains with checkpoint resume and Hub backup.",
+      "Result: 0.0% rule breaks and 0.0% option-order flips against Vega's 30 to 47%, and accuracy level with Vega 4B at about 1/58 of its size when each of 7 areas counts equally (0.605 against 0.588), though Vega 4B leads when every row counts equally (0.623 against 0.568). Calibration on unseen data and the speed target were missed, and reported as missed.",
+    ],
+    tags: ["PyTorch", "Ettin encoder", "BFCL", "A100 / SLURM", "HuggingFace"],
     links: [],
-    note: "Private repository",
+    note: "Deep Learning course project · team of 2 · Private repository",
   },
   {
     title: "DiffMamba",
@@ -191,8 +237,12 @@ export const skillGroups = [
       "PyTorch Lightning",
       "HuggingFace",
       "LLM agent loops",
+      "Claude / Gemini APIs",
+      "MCP",
       "GraphRAG / retrieval",
+      "Behaviour cloning / DAgger",
       "lm-eval",
+      "Agent evals",
       "Weights & Biases",
     ],
   },
@@ -209,7 +259,7 @@ export const skillGroups = [
   },
   {
     title: "Robotics / Sim",
-    items: ["Isaac Sim", "ROS 2 Jazzy", "PX4 SITL", "Pegasus Simulator"],
+    items: ["Isaac Sim", "MuJoCo", "ROS 2 Humble / Jazzy", "PX4 SITL", "Pegasus Simulator", "LeRobot", "OAK-D / Jetson"],
   },
   {
     title: "Product",
@@ -233,14 +283,14 @@ export const skillGroups = [
       "Spring Boot",
       "PostgreSQL",
       "Neo4j",
+      "ClickHouse",
       "SQL / MySQL",
       "SQLAlchemy",
-      "Redis",
     ],
   },
   {
     title: "Infra",
-    items: ["Docker", "AWS", "Kubernetes", "Modal", "Vercel", "Render"],
+    items: ["Docker", "AWS", "Cloud Run", "Modal", "Vercel", "Render"],
   },
 ];
 
@@ -249,7 +299,7 @@ export const experience = [
     role: "Programmer Analyst Trainee",
     company: "Cognizant Technology Solutions",
     location: "Hyderabad, India",
-    period: "Sep 2024 — Jun 2025",
+    period: "Sep 2024 – Jun 2025",
     summary:
       "Worked on full-stack product delivery in an Agile environment across backend services, frontend implementation, testing, and release quality.",
     bullets: [
@@ -265,7 +315,7 @@ export const leadership = [
   {
     title: "IEEE MEC Student Branch",
     role: "Volunteer",
-    period: "2023 — 2024",
+    period: "2023–2024",
     bullets: [
       "Organized 2+ hackathons and multiple technical workshops for 100+ student participants.",
       "Managed end-to-end event logistics including scheduling, vendor coordination, and volunteer assignments.",
@@ -275,7 +325,7 @@ export const leadership = [
   {
     title: "EMF MEC",
     role: "Volunteer",
-    period: "2022 — 2024",
+    period: "2022–2024",
     bullets: [
       "Supported planning and execution of workshops, exhibitions, and student events.",
       "Worked with interdisciplinary teams to create collaborative learning environments on campus.",
@@ -309,12 +359,12 @@ export const education = [
   {
     degree: "Master of Science in Artificial Intelligence",
     school: "Northeastern University",
-    period: "2025 — 2027",
+    period: "2025–2027",
   },
   {
     degree: "Bachelor of Technology in Electrical & Electronics Engineering",
     school: "APJ Abdul Kalam Technological University",
-    period: "2020 — 2024",
+    period: "2020–2024",
   },
 ];
 
