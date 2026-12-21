@@ -1,87 +1,52 @@
-import { useState, useEffect } from "react";
-import { navItems, contactInfo, profile } from "./data/portfolio";
-import { Hero } from "./components/Hero";
-import { About } from "./components/About";
+import { useRef, useState } from "react";
+import { contactInfo } from "./data/portfolio";
+import { Hero, SocialLinks } from "./components/Hero";
 import { Experience } from "./components/Experience";
-import { Research } from "./components/Research";
-import { InteractiveBuilds } from "./components/InteractiveBuilds";
-import { Projects } from "./components/Projects";
-import { Leadership } from "./components/Leadership";
-import { Skills } from "./components/Skills";
-import { Education } from "./components/Education";
+import { About } from "./components/About";
+import { Projects, Research, Collection, Spotlight, Interactive } from "./components/Projects";
 import "./App.css";
 
+const nav = { projects: "Work", experience: "Experience", research: "Research", interactive: "Interactive", about: "About", contact: "Contact" };
+
 export default function Portfolio() {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        setScrolled(window.scrollY > 50);
-        ticking = false;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
+  const [open, setOpen] = useState(false);
+  const menu = useRef(null);
   return (
-    <div>
-      <a href="#main" className="skip-link">Skip to main content</a>
-
-      <nav className={`nav ${scrolled ? "nav--scrolled" : ""}`} aria-label="Main navigation">
-        <a href="#" className="nav__logo">
-          <img src="/Portfolio/logo.png" alt="Shivnarain Sarin logo" className="nav__logo-img" />
-        </a>
-        <div className={`nav__links ${menuOpen ? "nav__links--open" : ""}`}>
-          {navItems.map((item) => (
-            <a
-              key={item}
-              href={`#${item.toLowerCase()}`}
-              className="nav__link"
-              onClick={() => setMenuOpen(false)}
-            >
-              {item}
-            </a>
-          ))}
+    <>
+      <a className="skip" href="#projects">Skip to work</a>
+      <nav onKeyDown={e => { if (open && e.key === "Escape") { setOpen(false); menu.current.focus(); } }}>
+        <div className="wrap nav-inner">
+          <a href="#top" aria-label="Back to top" onClick={() => setOpen(false)}>
+            <img width="38" height="38" src={import.meta.env.BASE_URL + "logo.png"} alt="Shivnarain Sarin" />
+          </a>
+          <button ref={menu} className="menu" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}><span /><span /></button>
+          <div id="links" className={open ? "open" : ""}>
+            {Object.entries(nav).map(([id,label]) => (
+              <a key={id} href={"#" + id} onClick={() => setOpen(false)}>{label}</a>
+            ))}
+          </div>
         </div>
-        <button
-          className="nav__toggle"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-label={menuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={menuOpen}
-        >
-          {menuOpen ? "\u2715" : "\u2630"}
-        </button>
       </nav>
-
-      <Hero />
-
-      <main id="main">
-        <About />
+      <main className="wrap">
+        <Hero />
+        <Projects />
+        <Spotlight />
         <Experience />
         <Research />
-        <Projects />
-        <InteractiveBuilds />
-        <Leadership />
-        <Skills />
-        <Education />
+        <Interactive />
+        <Collection />
+        <About />
       </main>
-
-      <footer className="footer" id="contact">
-        <h2 className="footer__heading">Open to building ambitious AI products.</h2>
-        <p className="footer__text">{profile.openTo}</p>
-        <div className="footer__links">
-          <a href={`mailto:${contactInfo.email}`} className="footer__link">Email</a>
-          <a href={contactInfo.linkedin} target="_blank" rel="noopener noreferrer" className="footer__link">LinkedIn</a>
-          <a href={contactInfo.github} target="_blank" rel="noopener noreferrer" className="footer__link">GitHub</a>
+      <footer className="wrap" id="contact">
+        <div className="eyebrow">Contact</div>
+        <h2>Get in touch</h2>
+        <p>Open to full-time roles in AI engineering, machine learning infrastructure and software engineering.</p>
+        <div className="actions">
+          <a className="primary" href={"mailto:" + contactInfo.email}>{contactInfo.email} ↗</a>
+          <SocialLinks />
         </div>
-        <div className="footer__copy">&copy; 2026 Shivnarain Sarin</div>
+        <a href="#top">Back to top ↑</a>
       </footer>
-    </div>
+    </>
   );
 }
